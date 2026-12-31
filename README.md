@@ -209,7 +209,7 @@ Run the checks with `go vet ./... && go test ./...`.
 ## Known limits
 
 - The worker was tested on Linux. It builds for macOS but was not run there, and it does not support Windows. It needs Git and was tested with version 2.53.
-- Pushing was tested with Git repositories on the same computer, not over SSH or HTTPS. Webhooks were tested with messages in the formats of GitHub, GitLab and Gitea, not with real accounts.
+- Pushing was tested with Git repositories on the same computer, not over SSH or HTTPS.
 - The model connection was tested with a stand-in server, not with a commercial provider.
 - Webhooks were tested with messages in the formats of GitHub, GitLab and Gitea, not with real accounts there. Pull requests are opened through a prepared link or your own tool.
 - The names of failed tests are read from the output of common test tools. For others, only passed or failed is known.
