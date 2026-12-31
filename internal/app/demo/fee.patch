@@ -1,0 +1,35 @@
+diff --git a/internal/fees/fee.go b/internal/fees/fee.go
+index 1d03edd31d37958be9aefe4887f93fb5b4dd4922..4c80b8a36a8ce801023dfc123213e963e85445f8 100644
+--- a/internal/fees/fee.go
++++ b/internal/fees/fee.go
+@@ -8,8 +8,8 @@ const PerDay = 20
+ 
+ // Owed returns the fee for a book that was due on one day and came back on another.
+ func Owed(due, back time.Time) int {
+-	late := int(back.Sub(due).Hours()/24) + 1
+-	if late < 0 {
++	late := int(back.Sub(due).Hours()/24)
++	if late <= 0 {
+ 		return 0
+ 	}
+ 	return late * PerDay
+diff --git a/internal/fees/fee_test.go b/internal/fees/fee_test.go
+index bedeacf6f0b21ac7caaa52a56c4db25396c68633..52c127aeb4fd8304815837318a43d2fb8c05d7d9 100644
+--- a/internal/fees/fee_test.go
++++ b/internal/fees/fee_test.go
+@@ -12,3 +12,15 @@ func TestEarlyReturnIsFree(t *testing.T) {
+ 		t.Errorf("got %d", got)
+ 	}
+ }
++
++func TestReturnOnTheLastDayIsFree(t *testing.T) {
++	if got := Owed(due, due); got != 0 {
++		t.Errorf("got %d", got)
++	}
++}
++
++func TestOneDayLate(t *testing.T) {
++	if got := Owed(due, due.AddDate(0, 0, 1)); got != PerDay {
++		t.Errorf("got %d", got)
++	}
++}

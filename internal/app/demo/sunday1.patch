@@ -1,0 +1,38 @@
+diff --git a/docs/README.md b/docs/README.md
+index efbeff5b7d7386330d29084555761527f0b15141..e86638813d1c56e1ebe86574de553230b591759d 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -1,3 +1,5 @@
+ # Loans
+ 
+-Lends books, counts days, writes letters.
++This program lends books, counts the days and writes letters.
++
++Reminders are never sent on a Sunday.
+diff --git a/internal/reminders/due.go b/internal/reminders/due.go
+index bf86458fd617dddd7d62b573eb6853500340eea3..79e4d098916669ff16b26a1576e91cf541967c0d 100644
+--- a/internal/reminders/due.go
++++ b/internal/reminders/due.go
+@@ -9,5 +9,8 @@ const Days = 14
+ // SendOn returns the day on which the reminder for a loan is sent.
+ func SendOn(lent time.Time) time.Time {
+ 	day := lent.AddDate(0, 0, Days+1)
++	if day.Weekday() == time.Sunday {
++		day = day.AddDate(0, 0, -1)
++	}
+ 	return day
+ }
+diff --git a/internal/reminders/due_test.go b/internal/reminders/due_test.go
+index e87114ca26a8714edb9087b94a872158ac35119a..e3effdd29f51182c5e7a307212a502530f7262ad 100644
+--- a/internal/reminders/due_test.go
++++ b/internal/reminders/due_test.go
+@@ -18,3 +18,9 @@ func TestReminderAfterFourteenDays(t *testing.T) {
+ 		t.Errorf("got %s", got.Format("2006-01-02"))
+ 	}
+ }
++
++func TestReminderOnSunday(t *testing.T) {
++	if got := SendOn(day("2026-02-28")); got.Weekday() == time.Sunday {
++		t.Errorf("got %s", got.Format("Monday 2006-01-02"))
++	}
++}

@@ -1,0 +1,39 @@
+{{define "ist"}}<span class="st i-{{.}}">{{if eq . "triage"}}To look at{{else if eq . "asked"}}Asked back{{else if eq . "ready"}}Ready{{else if eq . "working"}}In the works{{else if eq . "review"}}To review{{else if eq . "pushed"}}Handed over{{else if eq . "done"}}Solved{{else}}Closed{{end}}</span>{{end}}
+{{define "ast"}}<span class="st a-{{.}}">{{if eq . "queued"}}Waiting{{else if eq . "running"}}Running{{else if eq . "review"}}To review{{else if eq . "stopped"}}Stopped by a gate{{else if eq . "approved"}}Approved{{else if eq . "pushing"}}Being pushed{{else if eq . "pushed"}}Pushed{{else if eq . "merged"}}Merged{{else if eq . "sent_back"}}Sent back{{else if eq . "undone"}}Reopened later{{else if eq . "passed"}}Another was taken{{else if eq . "withdrawn"}}Withdrawn{{else if eq . "lost"}}Worker lost{{else}}Failed{{end}}</span>{{end}}
+{{define "solver"}}{{if eq . "model"}}the model{{else if eq . "person"}}a person{{else}}{{with $n := split . ":"}}script {{index $n 1}}{{end}}{{end}}{{end}}
+{{define "marks"}}{{if .urgent}}<i class="mk urgent">urgent</i>{{end}}<i class="mk">{{.kind}}</i>{{if .area}}<i class="mk"><bdi>{{.area}}</bdi></i>{{end}}<i class="mk">{{.size}}</i>{{if .reopened}}<i class="mk red">reopened</i>{{end}}{{end}}
+{{define "gate"}}<li class="g-{{.Level}}"><b>{{.Title}}</b>{{with .Detail}}<p dir="auto">{{.}}</p>{{end}}{{with .Files}}<ul>{{range .}}<li><code dir="ltr">{{.}}</code></li>{{end}}</ul>{{end}}</li>{{end}}
+{{define "checks"}}{{if .}}<table class="checks"><tr><th>Check</th><th>Old code</th><th>With the change</th></tr>{{range .}}<tr><td><b>{{.Name}}</b></td><td>{{if .Known}}{{template "res" .Before}}{{else}}not run{{end}}</td><td>{{template "res" .After}}</td></tr>{{end}}</table>{{else}}<p class="note">The worker has no checks for this repository, so nothing was run.</p>{{end}}{{end}}
+{{define "res"}}<span class="res {{if eq .Exit 0}}ok{{else}}no{{end}}">{{if eq .Exit 0}}passed{{else if lt .Exit 0}}stopped{{else}}failed{{end}}</span>{{with .Failed}}<ul>{{range .}}<li><code dir="ltr">{{.}}</code></li>{{end}}</ul>{{end}}{{end}}
+{{define "hunks"}}{{if .Binary}}<p class="note pad">A binary file. It cannot be shown here.</p>{{end}}{{range .Hunks}}<table class="diffs"><tr class="hh"><td colspan="3">{{.Head}}</td></tr>{{range .Lines}}<tr class="{{if eq .Kind 43}}add{{else if eq .Kind 45}}del{{end}}"><td>{{if .Old}}{{.Old}}{{end}}</td><td>{{if .New}}{{.New}}{{end}}</td><td><pre dir="ltr">{{if eq .Kind 43}}+{{else if eq .Kind 45}}-{{else}} {{end}}{{.Text}}</pre></td></tr>{{end}}</table>{{end}}{{end}}
+{{define "stephtml"}}<li class="k-{{.kind}}{{if .exit}} bad{{end}}" data-seq="{{.seq}}" data-at="{{.created_at}}"><span class="ti" dir="auto">{{.title}}</span>{{if gt .ms 999}}<small data-ms="{{.ms}}"></small>{{end}}{{if or .detail .output}}<details><summary>Show</summary>{{with .detail}}<pre dir="ltr">{{.}}</pre>{{end}}{{with .output}}<pre dir="ltr">{{.}}</pre>{{end}}</details>{{end}}</li>{{end}}
+{{define "extradocs"}}<h2>Report an issue</h2><pre>curl -X POST "{{.Base}}/api/v1/issues" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"repository": "library/loans", "title": "Reminder shows the wrong year",
+       "text": "When I borrow a book in December, the reminder says January of the old year. It should be the new one.",
+       "reference": "ticket-4711"}'</pre><p>The answer is <code>201</code> with the result of the triage: <code>kind</code>, <code>area</code>, <code>size</code>, <code>missing</code> and <code>suitable_for_a_worker</code>. The same <code>reference</code> a second time gives the same issue with <code>200</code>. It is optional, like <code>reporter</code>.</p>
+<h2>Read issues and attempts</h2><pre>curl "{{.Base}}/api/v1/issues?status=review" \
+  -H "Authorization: Bearer $API_KEY"
+
+curl "{{.Base}}/api/v1/issues/1" \
+  -H "Authorization: Bearer $API_KEY"
+
+curl "{{.Base}}/api/v1/attempts/1" \
+  -H "Authorization: Bearer $API_KEY"
+
+curl "{{.Base}}/api/v1/attempts/1/patch" \
+  -H "Authorization: Bearer $API_KEY"</pre><p>An issue is <code>triage</code>, <code>asked</code>, <code>ready</code>, <code>working</code>, <code>review</code>, <code>pushed</code>, <code>done</code> or <code>declined</code>. The list can be narrowed with <code>status</code> and <code>repository</code> and has 50 issues on a <code>page</code>.</p>
+<h2>Add an answer, start an attempt</h2><pre>curl -X POST "{{.Base}}/api/v1/issues/18/answers" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "The letter says: Dear Mr Reis, Garden Street 14."}'
+
+curl -X POST "{{.Base}}/api/v1/issues/ISSUE_ID/attempts" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"solver": "script:format"}'</pre><p><code>solver</code> is <code>model</code> or <code>script:</code> and the name of a script that a connected worker offers. An answer counts as words of the reporter and is shown to the solver.</p><p>There is no address for approving or pushing. A person does that in the browser.</p>
+<h2>Webhooks from your Git host</h2><p>Open a repository in Slipway and create its webhook address and key. In GitHub, GitLab or Gitea, enter both, choose <code>application/json</code>, and switch on events for issues, comments on issues and pull requests. The signature is checked, a repeated delivery is ignored, and a delivery that names another repository is refused.</p>
+<h2>The protocol of the worker</h2><p>Workers use addresses below <code>/api/v1/worker/</code> with a token of their own. API keys do not work there, and worker tokens do not work here. The messages are described in <code>internal/wire/wire.go</code>.</p>{{end}}
+{{define "host"}}{{if eq . "github"}}GitHub{{else if eq . "gitlab"}}GitLab{{else if eq . "gitea"}}Gitea{{else}}no Git host{{end}}{{end}}
+{{define "lesson"}}{{if eq (.S "kind") "guide"}}Tell every solver: “<span dir="auto">{{.value}}</span>”{{else if eq (.S "kind") "protect"}}Protect <code dir="ltr">{{.value}}</code>{{else if eq (.S "kind") "need_test"}}Ask for a test that failed before{{else}}Allow at most {{.value}} lines in a change{{end}}{{end}}

@@ -1,0 +1,33 @@
+diff --git a/internal/reminders/due.go b/internal/reminders/due.go
+index bf86458fd617dddd7d62b573eb6853500340eea3..9be1046d795dce1d6d6ef34290dcc953dc530198 100644
+--- a/internal/reminders/due.go
++++ b/internal/reminders/due.go
+@@ -6,8 +6,12 @@ import "time"
+ // Days is how long a book can be kept.
+ const Days = 14
+ 
+-// SendOn returns the day on which the reminder for a loan is sent.
++// SendOn returns the day on which the reminder for a loan is sent. On Sundays
++// nobody is there to answer questions, so it goes out on Monday.
+ func SendOn(lent time.Time) time.Time {
+ 	day := lent.AddDate(0, 0, Days+1)
++	if day.Weekday() == time.Sunday {
++		day = day.AddDate(0, 0, 1)
++	}
+ 	return day
+ }
+diff --git a/internal/reminders/due_test.go b/internal/reminders/due_test.go
+index e87114ca26a8714edb9087b94a872158ac35119a..dde0d4d6c507b5d4a18bdb82a5eb139bfa0f542d 100644
+--- a/internal/reminders/due_test.go
++++ b/internal/reminders/due_test.go
+@@ -18,3 +18,10 @@ func TestReminderAfterFourteenDays(t *testing.T) {
+ 		t.Errorf("got %s", got.Format("2006-01-02"))
+ 	}
+ }
++
++func TestReminderOnSunday(t *testing.T) {
++	// 28 February and fifteen days is Sunday, 15 March. The library is closed, so it is sent on Monday.
++	if got := SendOn(day("2026-02-28")); !got.Equal(day("2026-03-16")) {
++		t.Errorf("got %s", got.Format("Monday 2006-01-02"))
++	}
++}

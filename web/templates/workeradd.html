@@ -1,0 +1,19 @@
+{{define "page"}}{{template "apptop" .}}<p class="crumb"><a href="/app/workers">Workers</a> / connect</p>{{if .Secret}}<div class="card secret wide"><p><b>The token of <bdi>{{.Name}}</bdi>.</b> Copy it now. It is not shown again.</p><input readonly value="{{.Secret}}" aria-label="Token" dir="ltr"></div>
+<h2>On the machine of the worker</h2><ol class="wide howto"><li><p>Build the program from this repository, or copy it over. It needs Git and nothing else.</p><pre>go build -o slipway-worker ./cmd/slipway-worker</pre></li><li><p>Put the token into a file that only you can read.</p><pre>touch token; chmod 600 token; cat > token</pre><small>Paste the token, press Enter, then Ctrl+D.</small></li><li><p>Write <code>worker.json</code>. The commands in it are the only ones this machine runs.</p><pre>{
+  "server": "{{.Server}}",
+  "token_file": "token",
+  "work": "work",
+  "repos": {
+    "{{.Example}}": {
+      "url": "git@github.com:{{.Example}}.git",
+      "push": true,
+      "model": true,
+      "checks": {
+        "tests": {"run": ["go", "test", "./..."], "seconds": 300}
+      },
+      "scripts": {}
+    }
+  }
+}</pre></li><li><p>Test the settings, then start it.</p><pre>./slipway-worker -config worker.json -check
+./slipway-worker -config worker.json</pre></li></ol><a class="btn" href="/app/workers">To the workers</a>{{else}}<form method="post" action="/app/workers" class="form wide"><label>Name<input name="name" required maxlength="60" placeholder="build machine in the cellar" dir="auto"></label><small class="help">You get a token for one machine. It lets the worker take issues of this workspace and hand in changes. It cannot approve anything.</small><button class="btn">Make a token</button></form>
+<section class="callout"><p><b>Choose the machine with care.</b> A worker is not a sandbox: a test suite, a script or code written by a model runs with everything the user of the worker may do. Use a machine, a container or a user of its own.</p></section>{{end}}{{template "append" .}}{{end}}

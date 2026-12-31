@@ -1,0 +1,29 @@
+diff --git a/internal/catalogue/search.go b/internal/catalogue/search.go
+index 3ee62d3e655704d289eb9710bf243ce81b531b17..cf2dd15a5f17408105c99bc1c53d98d6ca91056e 100644
+--- a/internal/catalogue/search.go
++++ b/internal/catalogue/search.go
+@@ -11,8 +11,9 @@ type Book struct {
+ // Find returns the books whose title or author contains the words.
+ func Find(shelf []Book, words string) []Book {
+ 	out := []Book{}
++	words = strings.ReplaceAll(strings.ToLower(words), "é", "e")
+ 	for _, b := range shelf {
+-		if strings.Contains(strings.ToLower(b.Title+" "+b.Author), strings.ToLower(words)) {
++		if strings.Contains(strings.ReplaceAll(strings.ToLower(b.Title+" "+b.Author), "é", "e"), words) {
+ 			out = append(out, b)
+ 		}
+ 	}
+diff --git a/internal/catalogue/search_test.go b/internal/catalogue/search_test.go
+index aa0a0cc88c5612d2f77395d98390cb4948af29b9..0938219a115eedb111dc56087dab846123bde176 100644
+--- a/internal/catalogue/search_test.go
++++ b/internal/catalogue/search_test.go
+@@ -9,3 +9,9 @@ func TestFindByAuthor(t *testing.T) {
+ 		t.Errorf("got %v", got)
+ 	}
+ }
++
++func TestFindWithoutAccent(t *testing.T) {
++	if got := Find(shelf, "perec"); len(got) != 1 {
++		t.Errorf("got %v", got)
++	}
++}

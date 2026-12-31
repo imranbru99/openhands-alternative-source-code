@@ -1,0 +1,35 @@
+diff --git a/deploy/live.yaml b/deploy/live.yaml
+index 06a779ac546b1e763f96259e9f6bb9f6bd282e63..68390194c83205bbcc9321eaa350cc67140fafdd 100644
+--- a/deploy/live.yaml
++++ b/deploy/live.yaml
+@@ -1 +1,2 @@
+ host: loans.example.org
++timeout: 60
+diff --git a/internal/catalogue/search.go b/internal/catalogue/search.go
+index 3ee62d3e655704d289eb9710bf243ce81b531b17..08e32548d4838359a88cd5c4c7c56ecb32ffc66e 100644
+--- a/internal/catalogue/search.go
++++ b/internal/catalogue/search.go
+@@ -11,6 +11,9 @@ type Book struct {
+ // Find returns the books whose title or author contains the words.
+ func Find(shelf []Book, words string) []Book {
+ 	out := []Book{}
++	if strings.TrimSpace(words) == "" {
++		return out
++	}
+ 	for _, b := range shelf {
+ 		if strings.Contains(strings.ToLower(b.Title+" "+b.Author), strings.ToLower(words)) {
+ 			out = append(out, b)
+diff --git a/internal/catalogue/search_test.go b/internal/catalogue/search_test.go
+index aa0a0cc88c5612d2f77395d98390cb4948af29b9..8df60ce364459ef56904c3683034f27d6b5d206d 100644
+--- a/internal/catalogue/search_test.go
++++ b/internal/catalogue/search_test.go
+@@ -9,3 +9,9 @@ func TestFindByAuthor(t *testing.T) {
+ 		t.Errorf("got %v", got)
+ 	}
+ }
++
++func TestEmptySearchFindsNothing(t *testing.T) {
++	if got := Find(shelf, ""); len(got) != 0 {
++		t.Errorf("got %d books", len(got))
++	}
++}

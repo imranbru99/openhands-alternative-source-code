@@ -1,0 +1,39 @@
+diff --git a/internal/catalogue/search.go b/internal/catalogue/search.go
+index 3ee62d3e655704d289eb9710bf243ce81b531b17..1e3edc81735780aa4d2b0d777efd2f96823ea8ee 100644
+--- a/internal/catalogue/search.go
++++ b/internal/catalogue/search.go
+@@ -8,11 +8,16 @@ type Book struct {
+ 	Title, Author string
+ }
+ 
+-// Find returns the books whose title or author contains the words.
++// plain holds the letters that people often type without their accent.
++var plain = strings.NewReplacer("á", "a", "à", "a", "â", "a", "é", "e", "è", "e", "ê", "e", "ë", "e", "í", "i", "î", "i", "ó", "o", "ô", "o", "ú", "u", "û", "u", "ç", "c", "ñ", "n")
++
++func fold(s string) string { return plain.Replace(strings.ToLower(s)) }
++
++// Find returns the books whose title or author contains the words. Capitals and accents make no difference.
+ func Find(shelf []Book, words string) []Book {
+ 	out := []Book{}
+ 	for _, b := range shelf {
+-		if strings.Contains(strings.ToLower(b.Title+" "+b.Author), strings.ToLower(words)) {
++		if strings.Contains(fold(b.Title+" "+b.Author), fold(words)) {
+ 			out = append(out, b)
+ 		}
+ 	}
+diff --git a/internal/catalogue/search_test.go b/internal/catalogue/search_test.go
+index aa0a0cc88c5612d2f77395d98390cb4948af29b9..de9f9376445fabdaadc5b2d96dc564de7e703a3f 100644
+--- a/internal/catalogue/search_test.go
++++ b/internal/catalogue/search_test.go
+@@ -9,3 +9,11 @@ func TestFindByAuthor(t *testing.T) {
+ 		t.Errorf("got %v", got)
+ 	}
+ }
++
++func TestFindWithoutAccent(t *testing.T) {
++	for _, words := range []string{"perec", "Pérec", "PEREC"} {
++		if got := Find(shelf, words); len(got) != 1 || got[0].Author != "Georges Pérec" {
++			t.Errorf("%s: got %v", words, got)
++		}
++	}
++}
